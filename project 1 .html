@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operations Dashboard</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+}
+
+.container{
+    display:flex;
+    min-height:100vh;
+}
+
+/* Sidebar */
+.sidebar{
+    width:250px;
+    background:#1e293b;
+    color:white;
+    padding:20px;
+}
+
+.sidebar h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.list-group{
+    list-style:none;
+}
+
+.list-group li{
+    padding:12px;
+    margin-bottom:8px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.list-group li:hover{
+    background:#334155;
+}
+
+.active{
+    background:#2563eb;
+}
+
+/* Main Content */
+.main{
+    flex:1;
+    padding:20px;
+}
+
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+.refresh-btn{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:10px 18px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.refresh-btn:disabled{
+    opacity:0.7;
+}
+
+.spinner{
+    display:none;
+    width:15px;
+    height:15px;
+    border:2px solid white;
+    border-top:2px solid transparent;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+    100%{transform:rotate(360deg);}
+}
+
+/* Cards */
+.cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+.metric{
+    font-size:30px;
+    font-weight:bold;
+    margin:10px 0;
+}
+
+.progress{
+    width:100%;
+    height:12px;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.progress-bar{
+    height:100%;
+}
+
+.green{
+    background:#22c55e;
+}
+
+.amber{
+    background:#f59e0b;
+}
+
+.red{
+    background:#ef4444;
+}
+
+/* Services */
+.services{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+.service-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px;
+    border-bottom:1px solid #ddd;
+    cursor:pointer;
+}
+
+.service-row:hover{
+    background:#f8fafc;
+}
+
+.badge{
+    padding:5px 10px;
+    border-radius:20px;
+    color:white;
+    font-size:13px;
+}
+
+.operational{
+    background:#22c55e;
+}
+
+.degraded{
+    background:#f59e0b;
+}
+
+.down{
+    background:#ef4444;
+}
+
+/* Skeleton Loading */
+.skeleton{
+    animation:pulse 1.2s infinite;
+    background:linear-gradient(
+    90deg,#ddd 25%,#eee 50%,#ddd 75%);
+    background-size:200% 100%;
+}
+
+@keyframes pulse{
+    0%{background-position:200% 0;}
+    100%{background-position:-200% 0;}
+}
+
+/* Modal */
+.modal{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.5);
+}
+
+.modal-content{
+    background:white;
+    width:400px;
+    padding:20px;
+    border-radius:10px;
+    margin:100px auto;
+}
+
+.close{
+    float:right;
+    cursor:pointer;
+    font-size:22px;
+}
+
+/* Responsive */
+@media(max-width:768px){
+    .container{
+        flex-direction:column;
+    }
+
+    .sidebar{
+        width:100%;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>Dashboard</h2>
+
+        <ul class="list-group">
+            <li class="active">Overview</li>
+            <li>Services</li>
+            <li>Alerts</li>
+            <li>Logs</li>
+            <li>Settings</li>
+        </ul>
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+
+        <div class="topbar">
+            <h1>Operations Dashboard</h1>
+
+            <button class="refresh-btn" onclick="refreshData()">
+                <span id="btnText">Refresh</span>
+                <span class="spinner" id="spinner"></span>
+            </button>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="cards" id="cards">
+
+            <div class="card">
+                <h3>CPU</h3>
+                <div class="metric" id="cpu">65%</div>
+                <div class="progress">
+                    <div class="progress-bar green" id="cpuBar"
+                    style="width:65%"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Memory</h3>
+                <div class="metric" id="memory">78%</div>
+                <div class="progress">
+                    <div class="progress-bar amber" id="memoryBar"
+                    style="width:78%"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Disk</h3>
+                <div class="metric" id="disk">89%</div>
+                <div class="progress">
+                    <div class="progress-bar red" id="diskBar"
+                    style="width:89%"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Network</h3>
+                <div class="metric" id="network">52%</div>
+                <div class="progress">
+                    <div class="progress-bar green" id="networkBar"
+                    style="width:52%"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Services -->
+        <div class="services">
+            <h2>Services</h2>
+
+            <div class="service-row"
+            onclick="showModal('Web Server','server-01','Operational','120ms')">
+                <span>Web Server</span>
+                <span>server-01</span>
+                <span>120ms</span>
+                <span class="badge operational">Operational</span>
+            </div>
+
+            <div class="service-row"
+            onclick="showModal('Database','server-02','Degraded','350ms')">
+                <span>Database</span>
+                <span>server-02</span>
+                <span>350ms</span>
+                <span class="badge degraded">Degraded</span>
+            </div>
+
+            <div class="service-row"
+            onclick="showModal('API Gateway','server-03','Down','0ms')">
+                <span>API Gateway</span>
+                <span>server-03</span>
+                <span>0ms</span>
+                <span class="badge down">Down</span>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+
+        <h2>Service Details</h2>
+        <br>
+
+        <p><strong>Name:</strong> <span id="mName"></span></p>
+        <p><strong>Host:</strong> <span id="mHost"></span></p>
+        <p><strong>Status:</strong> <span id="mStatus"></span></p>
+        <p><strong>Response:</strong> <span id="mResponse"></span></p>
+        <p><strong>Timestamp:</strong> <span id="mTime"></span></p>
+    </div>
+</div>
+
+<script>
+
+function getColor(value){
+    if(value > 85) return "red";
+    if(value > 70) return "amber";
+    return "green";
+}
+
+function updateMetric(id, value){
+    document.getElementById(id).innerText = value + "%";
+
+    let bar = document.getElementById(id + "Bar");
+    bar.style.width = value + "%";
+    bar.className = "progress-bar " + getColor(value);
+}
+
+function refreshData(){
+
+    document.getElementById("spinner").style.display="inline-block";
+    document.getElementById("btnText").innerText="Loading...";
+    
+    let cards = document.querySelectorAll(".card");
+
+    cards.forEach(card=>{
+        card.classList.add("skeleton");
+    });
+
+    setTimeout(()=>{
+
+        updateMetric("cpu", Math.floor(Math.random()*100));
+        updateMetric("memory", Math.floor(Math.random()*100));
+        updateMetric("disk", Math.floor(Math.random()*100));
+        updateMetric("network", Math.floor(Math.random()*100));
+
+        cards.forEach(card=>{
+            card.classList.remove("skeleton");
+        });
+
+        document.getElementById("spinner").style.display="none";
+        document.getElementById("btnText").innerText="Refresh";
+
+    },1000);
+}
+
+function showModal(name,host,status,response){
+
+    document.getElementById("modal").style.display="block";
+
+    document.getElementById("mName").innerText=name;
+    document.getElementById("mHost").innerText=host;
+    document.getElementById("mStatus").innerText=status;
+    document.getElementById("mResponse").innerText=response;
+    document.getElementById("mTime").innerText=
+    new Date().toLocaleString();
+}
+
+function closeModal(){
+    document.getElementById("modal").style.display="none";
+}
+
+window.onclick=function(event){
+    if(event.target==document.getElementById("modal")){
+        closeModal();
+    }
+}
+
+</script>
+
+</body>
+</html>
